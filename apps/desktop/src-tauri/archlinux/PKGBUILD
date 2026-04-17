@@ -1,9 +1,9 @@
 # Maintainer: Josiah Saunders <contact@josiahsaunders.com>
 # Contributor: Erik Nelson <erik@nsk.io>
-pkgname=voquill-bin
+pkgname=voquill
 _pkgname=voquill
-pkgver=0.0.293
-pkgrel=1
+pkgver=0.1.0
+pkgrel=5
 pkgdesc="Open source voice dictation tool - the WisprFlow alternative"
 arch=('x86_64')
 url="https://github.com/voquill/voquill"
@@ -29,15 +29,81 @@ depends=(
     'wtype'
     'xdotool'
 )
+makedepends=(
+    'base-devel'
+    'pkgconf'
+    'cmake'
+    'clang'
+    'nodejs'
+    'npm'
+    'rust'
+    'cargo'
+)
 provides=("${_pkgname}")
-conflicts=("${_pkgname}")
+conflicts=("${_pkgname}-bin")
 options=('!strip' '!debug')
-source=("${pkgname}-${pkgver}.deb::https://github.com/voquill/voquill/releases/download/desktop-v${pkgver}/Voquill_${pkgver}_amd64.deb")
-sha256sums=('80d97b09fecc14213d94202a0cd67afd16f97832a93e7d9b29e8ee476ff838a3')
+source=("git+https://github.com/voquill/voquill.git#branch=main")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "${srcdir}/${_pkgname}"
+
+    # Install pnpm globally
+    npm install -g pnpm
+}
+
+build() {
+    cd "${srcdir}/${_pkgname}"
+
+    # Set cargo environment for reliable builds
+    export CARGO_BUILD_JOBS=1
+    export RUSTFLAGS="-C target-cpu=generic"
+    export CARGO_NET_RETRY=3
+
+    # Clean any previous builds to avoid stale artifacts
+    rm -rf target || true
+    cargo clean || true
+
+    # Install dependencies
+    pnpm install --frozen-lockfile
+
+    # Build the desktop app
+    pnpm run build --filter desktop
+
+    # Build the Tauri app
+    cd apps/desktop
+    pnpm tauri build
+}
 
 package() {
-    bsdtar -xf data.tar.gz -C "${pkgdir}/"
+    cd "${srcdir}/${_pkgname}/apps/desktop"
+
+    # Find the built binary
+    local binary_file
+    binary_file=$(find src-tauri/target/release -maxdepth 1 -name "Voquill" -type f | head -1)
+
+    if [[ -z "${binary_file}" ]]; then
+        echo "ERROR: No Voquill binary found after build"
+        return 1
+    fi
+
+    # Install binary
+    install -Dm755 "${binary_file}" "${pkgdir}/usr/bin/Voquill"
 
     # Create lowercase symlink for convenience
     ln -sf Voquill "${pkgdir}/usr/bin/voquill"
+
+    # Install desktop entry if it exists
+    if [[ -f "src-tauri/target/release/bundle/appimage/Voquill.desktop" ]]; then
+        install -Dm644 "src-tauri/target/release/bundle/appimage/Voquill.desktop" \
+            "${pkgdir}/usr/share/applications/Voquill.desktop"
+    fi
+
+    # Install icons if they exist
+    for size in 32x32 128x128 256x256 512x512; do
+        if [[ -f "src-tauri/icons/${size}.png" ]]; then
+            install -Dm644 "src-tauri/icons/${size}.png" \
+                "${pkgdir}/usr/share/icons/hicolor/${size}/apps/Voquill.png"
+        fi
+    done
 }

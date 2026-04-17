@@ -14,39 +14,28 @@
     "WAYLAND_DISPLAY",
     "XDG_RUNTIME_DIR",
     "XAUTHORITY",
-    "GDK_BACKEND"
+    "GDK_BACKEND",
+    "CARGO_BUILD_JOBS",
+    "CARGO_TARGET_DIR",
+    "RUSTFLAGS",
+    "VOQUILL_DEBUG_SETUP",
+    "VOQUILL_ENABLE_GPU"
   ],
   "concurrency": "15",
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        ".env*"
-      ],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "dist/**",
-        "lib/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**", "lib/**"]
     },
     "lint": {
-      "dependsOn": [
-        "^lint"
-      ]
+      "dependsOn": ["^lint"]
     },
     "check-types": {
-      "dependsOn": [
-        "^check-types"
-      ]
+      "dependsOn": ["^check-types"]
     },
     "test": {
-      "dependsOn": [
-        "^test"
-      ],
+      "dependsOn": ["^test"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "vitest.config.*",
@@ -58,9 +47,7 @@
       "outputs": []
     },
     "test:evals": {
-      "dependsOn": [
-        "^build"
-      ],
+      "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "vitest.config.*",

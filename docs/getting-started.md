@@ -38,7 +38,9 @@ See `desktop-architecture.md` for the full tour.
 
 - Node.js 18+ (desktop/web) and npm 10+.
 - Rust toolchain with `cargo`, `rustup`, and the Tauri CLI (`cargo install tauri-cli`).
-- Platform dependencies for Tauri (GTK/WebKit/AppIndicator/etc.). On Linux you can run `apps/desktop/scripts/setup-linux.sh`. On Windows use `powershell -ExecutionPolicy Bypass -File apps/desktop/scripts/setup-windows.ps1` (add `-EnableGpu` to pull the Vulkan SDK for GPU builds).
+- Platform dependencies for Tauri (GTK/WebKit/AppIndicator/etc.).
+  - **Linux (Debian/Ubuntu)**: Run `apps/desktop/scripts/setup-linux.sh`
+  - **Windows**: Use `powershell -ExecutionPolicy Bypass -File apps/desktop/scripts/setup-windows.ps1` (add `-EnableGpu` to pull the Vulkan SDK for GPU builds)
 - A Groq API key if you plan to use hosted transcription or transcript cleanup (`GROQ_API_KEY`).
 - Firebase CLI (`npm install -g firebase-tools`) when working on the functions project.
 
@@ -73,6 +75,17 @@ npm run dev:linux --workspace apps/desktop
 # Linux with Vulkan GPU acceleration
 npm run dev:linux:gpu --workspace apps/desktop
 ```
+
+### Building for Arch Linux
+
+To build and install Voquill on Arch Linux:
+
+```sh
+cd apps/desktop
+./scripts/build-and-install-arch.sh
+```
+
+This automated script handles all dependencies, builds the application, and installs it system-wide. After installation, run with `voquill`.
 
 During local development you can override platform detection by exporting `VOQUILL_DESKTOP_PLATFORM` (`darwin`, `win32`, or `linux`). The desktop dev journey now defaults to the `emulators` flavor (`apps/desktop/.env.emulators`) so that `turbo dev` and the workspace dev scripts point at the Firebase emulator suite; pass `FLAVOR=dev` or `VITE_FLAVOR=dev` when you explicitly want the hosted dev project. Set `VITE_USE_EMULATORS=true` to point at Firebase emulators (this is already true in the emulator flavor).
 
